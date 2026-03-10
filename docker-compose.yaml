@@ -1,12 +1,12 @@
 services:
-  ollama:
-    volumes:
-      - ollama:/root/.ollama
-    container_name: ollama
-    pull_policy: always
-    tty: true
-    restart: unless-stopped
-    image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
+  # ollama:
+  #   volumes:
+  #     - ollama:/root/.ollama
+  #   container_name: ollama
+  #   pull_policy: never
+  #   tty: true
+  #   restart: no
+  #   image: ollama/ollama:${OLLAMA_DOCKER_TAG-latest}
 
   open-webui:
     build:
@@ -16,17 +16,35 @@ services:
     container_name: open-webui
     volumes:
       - open-webui:/app/backend/data
-    depends_on:
-      - ollama
+      - ./backend/open_webui/utils/mcp/client.py:/app/backend/open_webui/utils/mcp/client.py
+    # depends_on:
+    #   - ollama
     ports:
       - ${OPEN_WEBUI_PORT-3000}:8080
     environment:
-      - 'OLLAMA_BASE_URL=http://ollama:11434'
-      - 'WEBUI_SECRET_KEY='
+      # - DEFAULT_MODELS=llama3.2:3b
+      # - 'OLLAMA_BASE_URL=http://ollama:11434'
+      # - 'WEBUI_SECRET_KEY='
+      # Critical: must match how you access the UI in the browser
+      - 'WEBUI_URL=http://localhost:3000'
+      - 'ENABLE_OAUTH_SIGNUP=true'
+      - MICROSOFT_CLIENT_ID=${MICROSOFT_CLIENT_ID}
+      - MICROSOFT_CLIENT_SECRET=${MICROSOFT_CLIENT_SECRET}
+      - MICROSOFT_CLIENT_TENANT_ID=${MICROSOFT_CLIENT_TENANT_ID}
+      - MICROSOFT_REDIRECT_URI=http://localhost:3000/oauth/microsoft/callback
+      - OPENID_PROVIDER_URL=https://login.microsoftonline.com/${MICROSOFT_CLIENT_TENANT_ID}/v2.0/.well-known/openid-configuration
+      # Recommended: get refresh tokens so sessions don’t break after ~1 hour
+      - 'MICROSOFT_OAUTH_SCOPE=openid email profile offline_access'
+      - OPENAI_API_BASE_URL=${OPENAI_API_BASE_URL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      # Disable SSL verification for MCP server with self-signed/custom cert
+      - 'AIOHTTP_CLIENT_SESSION_TOOL_SERVER_SSL=false'
+      # MCP connection/initialization timeout in seconds (120s)
+      - 'AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER_DATA=120'
     extra_hosts:
       - host.docker.internal:host-gateway
-    restart: unless-stopped
+    restart: no
 
 volumes:
-  ollama: {}
+  # ollama: {}
   open-webui: {}
