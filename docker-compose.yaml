@@ -16,6 +16,7 @@ services:
     container_name: open-webui
     volumes:
       - open-webui:/app/backend/data
+      - ./backend/open_webui/utils/mcp/client.py:/app/backend/open_webui/utils/mcp/client.py
     depends_on:
       - ollama
     ports:
@@ -23,6 +24,10 @@ services:
     environment:
       - 'OLLAMA_BASE_URL=http://ollama:11434'
       - 'WEBUI_SECRET_KEY='
+      # Disable SSL verification for MCP server with self-signed/custom cert
+      - 'AIOHTTP_CLIENT_SESSION_TOOL_SERVER_SSL=false'
+      # MCP connection/initialization timeout in seconds (120s)
+      - 'AIOHTTP_CLIENT_TIMEOUT_TOOL_SERVER_DATA=120'
     extra_hosts:
       - host.docker.internal:host-gateway
     restart: unless-stopped
